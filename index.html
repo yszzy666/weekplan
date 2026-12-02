@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>本周执行</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1e222b; --line:#2a2f3a;
+    --fg:#e8ebf0; --dim:#8b93a3; --acc:#4ea1ff; --ok:#35d07f; --warn:#ffb454;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);
+    font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  body{padding:18px 14px calc(28px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto}
+  h1{font-size:19px;margin:0 0 2px;letter-spacing:.2px}
+  .sub{color:var(--dim);font-size:12.5px}
+  .theme{margin:10px 0 0;padding:9px 12px;border-left:3px solid var(--acc);background:#131722;
+    border-radius:0 8px 8px 0;font-size:13px;color:#c8d0e0}
+  .ringwrap{display:flex;align-items:center;gap:18px;margin:18px 0 8px;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  svg.ring{width:104px;height:104px;flex:0 0 auto;transform:rotate(-90deg)}
+  .ring circle{fill:none;stroke-width:10;stroke-linecap:round}
+  .ring .bgc{stroke:#242938}
+  .ring .fgc{stroke:url(#g);transition:stroke-dashoffset .45s ease}
+  .stat{flex:1;min-width:0}
+  .pct{font-size:34px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+  .pct small{font-size:15px;color:var(--dim);font-weight:500;margin-left:2px}
+  .meta{color:var(--dim);font-size:12.5px;margin-top:6px}
+  .meta b{color:var(--fg);font-weight:600}
+  .day{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    margin:12px 0;overflow:hidden}
+  .day.today{border-color:#2f4d7a;box-shadow:0 0 0 1px #2f4d7a inset}
+  .dayhead{display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--card2)}
+  .dayhead .d{font-weight:650}
+  .dayhead .f{color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dayhead .p{margin-left:auto;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .bar{height:3px;background:#242938}
+  .bar > i{display:block;height:100%;background:var(--ok);width:0;transition:width .35s ease}
+  ul{list-style:none;margin:0;padding:4px 0}
+  li{display:flex;gap:11px;padding:11px 14px;border-top:1px solid #21262f;align-items:flex-start}
+  li:first-child{border-top:0}
+  .cb{flex:0 0 auto;width:22px;height:22px;padding:0;min-width:0;border-radius:7px;border:1.5px solid #3a4152;
+    background:transparent;display:grid;place-items:center;margin-top:1px;cursor:pointer}
+  .cb svg{width:13px;height:13px;opacity:0;transform:scale(.6);transition:.15s}
+  li.done .cb{background:var(--ok);border-color:var(--ok)}
+  li.done .cb svg{opacity:1;transform:scale(1);stroke:#0b1a12}
+  .body{flex:1;min-width:0}
+  .t{font-size:14.5px}
+  li.done .t{color:var(--dim);text-decoration:line-through}
+  .dod{color:#7f8798;font-size:12px;margin-top:3px}
+  .tags{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+  .tag{font-size:11px;padding:1px 7px;border-radius:99px;background:#232837;color:#9aa6bd}
+  .tag.key{background:#3a2a12;color:#ffca7a}
+  .note{width:100%;min-height:76px;margin-top:14px;background:var(--card);color:var(--fg);
+    border:1px solid var(--line);border-radius:12px;padding:12px;font:14px/1.5 inherit;resize:vertical}
+  .btnrow{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .btnrow button{flex:1;min-width:120px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card2);color:var(--fg);font-size:14px;font-weight:600}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#04121f}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+    background:#e8ebf0;color:#12151c;padding:10px 16px;border-radius:99px;font-size:13px;
+    font-weight:600;transition:.25s;pointer-events:none}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .k{color:#b9c3d6}
+  footer{margin-top:18px;color:#5d6577;font-size:11.5px;text-align:center}
+</style>
+</head>
+<body>
+  <h1 id="title">本周执行</h1>
+  <div class="sub" id="sub"></div>
+  <div class="theme" id="theme"></div>
+
+  <div class="ringwrap">
+    <svg class="ring" viewBox="0 0 120 120">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#4ea1ff"/><stop offset="1" stop-color="#35d07f"/>
+      </linearGradient></defs>
+      <circle class="bgc" cx="60" cy="60" r="52"></circle>
+      <circle class="fgc" id="ring" cx="60" cy="60" r="52"
+        stroke-dasharray="326.7" stroke-dashoffset="326.7"></circle>
+    </svg>
+    <div class="stat">
+      <div class="pct"><span id="pct">0</span><small>%</small></div>
+      <div class="meta"><b id="doneN">0</b>/<span id="allN">0</span> 项　<b id="minN">0</b> 分钟</div>
+      <div class="meta" id="left"></div>
+    </div>
+  </div>
+
+  <div id="days"></div>
+
+  <textarea class="note" id="note" placeholder="补记 / 今天卡在哪 / 想改的任务（自动保存）"></textarea>
+
+  <div class="btnrow">
+    <button class="primary" id="copy">复制复盘数据</button>
+    <button id="onlyToday">只看今天</button>
+    <button id="reset">重置本周</button>
+  </div>
+  <footer>数据只存在这台手机的浏览器里 · 卸载/清缓存会丢，周日记得点「复制复盘数据」备份</footer>
+  <div class="toast" id="toast"></div>
+
+<script>
+const WEEK = /*WEEK_JSON_START*/{"id":"2026-W1","title":"第 1 周 · 4 天启动","range":"2026-12-03 ~ 2026-12-06","reviewDate":"2026-12-06","theme":"把「什么算对」变成肌肉记忆","keystone":"d1-2","keystoneText":"如果这周只能完成一件事，就是 3 个测试变绿","days":[{"date":"2026-12-03","label":"周四","focus":"拆开「对」的定义","tasks":[{"id":"d1-0","t":"把 hello-python 仓库 clone 到本地（没有就用你写过的任意 HTML 工具代替）","min":10,"tag":"准备","dod":"本地能打开 index.html / check.html"},{"id":"d1-1","t":"把「选表头 + 跳过合计行」抽成纯函数 detectHeaderRow(rows)","min":40,"tag":"代码","dod":"页面照常能用，函数能被单独 import"},{"id":"d1-2","t":"写 3 个 node:test 用例：空首行 / 含合计行 / 正常表","min":30,"tag":"代码","dod":"node --test 显示 3 passed"},{"id":"d1-3","t":"补记：今天卡在哪，一句话","min":5,"tag":"记录","dod":"页面「补记」有内容"}]},{"date":"2026-12-04","label":"周五","focus":"能截图的最小交付","tasks":[{"id":"d2-1","t":"README 补「已知限制」3 条 + 用法 3 行","min":35,"tag":"文档","dod":"README 里有 ## 已知限制 且正好 3 条"},{"id":"d2-2","t":"录 60 秒演示：bug 前 vs bug 后","min":30,"tag":"作品","dod":"有一个 mp4 或 3 张截图"},{"id":"d2-3","t":"把 README 发给 1 个同学，让他照着跑一遍","min":15,"tag":"验证","dod":"他卡住的地方你记下来了"},{"id":"d2-4","t":"补记一句话","min":5,"tag":"记录","dod":"页面有内容"}]},{"date":"2026-12-05","label":"周六","focus":"发出去，拿第一个陌生人反馈","tasks":[{"id":"d3-1","t":"发一条 B 站动态 / 小红书：标题「我给交作业核对器加了 3 个测试，抓到一个隐藏 bug」","min":40,"tag":"内容","dod":"有一个公开链接"},{"id":"d3-2","t":"去 3 个同类 UP 的评论区各留 1 条有价值的评论（不是广告）","min":30,"tag":"内容","dod":"3 条评论的截图"},{"id":"d3-3","t":"把收到的评论/私信原话记下来（包括 0 条也记）","min":10,"tag":"记录","dod":"原文，不改写"},{"id":"d3-4","t":"补记一句话","min":5,"tag":"记录","dod":"页面有内容"}]},{"date":"2026-12-06","label":"周日","focus":"复盘，然后交给 lead","tasks":[{"id":"d4-1","t":"写复盘 5 行：做了什么 / 没做什么 / 为什么 / 下周改什么 / 一句话","min":30,"tag":"复盘","dod":"5 行都在，不写「还行」"},{"id":"d4-2","t":"整理证据：链接、截图、测试输出放进一个文件夹","min":20,"tag":"复盘","dod":"3 类证据各至少 1 个"},{"id":"d4-3","t":"点「复制复盘数据」，连同复盘 5 行一起发给 lead","min":10,"tag":"复盘","dod":"发出去了"},{"id":"d4-4","t":"清空桌面/下载夹里这周的临时文件","min":10,"tag":"维护","dod":"桌面能看见壁纸"}]}],"rules":["每天只要求完成 2 个核心任务，其余是加分项","错过一天不补，直接回到当天","任务改了要在页面「补记」写一句为什么","本周不查情报，周日一次性交给 lead"]}/*WEEK_JSON_END*/;
+
+const KEY = 'wp_' + WEEK.id;
+const state = Object.assign({ done: {}, note: '' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const todayStr = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+const allTasks = WEEK.days.flatMap(d => d.tasks);
+const totalMin = allTasks.reduce((s, t) => s + t.min, 0);
+const totalN = allTasks.length;
+let onlyToday = false;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 1800);
+}
+
+function pct() {
+  const doneMin = allTasks.filter(t => state.done[t.id]).reduce((s, t) => s + t.min, 0);
+  return { doneMin, n: allTasks.filter(t => state.done[t.id]).length, p: totalMin ? doneMin / totalMin : 0 };
+}
+
+function renderRing() {
+  const { doneMin, n, p } = pct();
+  const C = 2 * Math.PI * 52;
+  document.getElementById('ring').style.strokeDashoffset = String(C * (1 - p));
+  document.getElementById('pct').textContent = Math.round(p * 100);
+  document.getElementById('doneN').textContent = n;
+  document.getElementById('allN').textContent = totalN;
+  document.getElementById('minN').textContent = doneMin;
+  const left = totalMin - doneMin;
+  document.getElementById('left').textContent = left > 0 ? ('还剩 ' + left + ' 分钟 / 约 ' + Math.ceil(left / 60 * 10) / 10 + ' 小时') : '本周清零 ✓';
+  document.getElementById('ring').style.stroke = p >= 1 ? 'var(--ok)' : 'url(#g)';
+}
+
+function renderDays() {
+  const box = document.getElementById('days');
+  const today = todayStr();
+  box.innerHTML = '';
+  for (const day of WEEK.days) {
+    const isToday = day.date === today;
+    if (onlyToday && !isToday) continue;
+    const dm = day.tasks.reduce((s, t) => s + t.min, 0);
+    const dd = day.tasks.filter(t => state.done[t.id]).reduce((s, t) => s + t.min, 0);
+    const el = document.createElement('section');
+    el.className = 'day' + (isToday ? ' today' : '');
+    const head = document.createElement('div');
+    head.className = 'dayhead';
+    head.innerHTML = '<span class="d">' + day.label + ' ' + day.date.slice(5) + (isToday ? ' · 今天' : '') +
+      '</span><span class="f">' + day.focus + '</span><span class="p">' + dd + '/' + dm + '′</span>';
+    el.appendChild(head);
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.innerHTML = '<i style="width:' + (dm ? dd / dm * 100 : 0) + '%"></i>';
+    el.appendChild(bar);
+    const ul = document.createElement('ul');
+    for (const t of day.tasks) {
+      const li = document.createElement('li');
+      li.className = state.done[t.id] ? 'done' : '';
+      li.innerHTML =
+        '<button class="cb" aria-label="完成"><svg viewBox="0 0 24 24" fill="none" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.2 5L20 6.5"/></svg></button>' +
+        '<div class="body"><div class="t">' + t.t + '</div>' +
+        '<div class="dod">完成定义：' + t.dod + '</div>' +
+        '<div class="tags"><span class="tag">' + t.tag + '</span><span class="tag">' + t.min + ' 分钟</span>' +
+        (t.id === WEEK.keystone ? '<span class="tag key">关键</span>' : '') + '</div></div>';
+      li.querySelector('.cb').onclick = () => {
+        if (state.done[t.id]) delete state.done[t.id]; else state.done[t.id] = 1;
+        save(); li.classList.toggle('done'); renderRing(); renderDays();
+        if (state.done[t.id]) toast('+' + t.min + ' 分钟');
+      };
+      ul.appendChild(li);
+    }
+    el.appendChild(ul);
+    box.appendChild(el);
+  }
+}
+
+function init() {
+  document.getElementById('title').textContent = WEEK.title;
+  document.getElementById('sub').textContent = WEEK.range + ' · 目标：' + WEEK.keystoneText;
+  document.getElementById('theme').textContent = WEEK.theme;
+  document.getElementById('note').value = state.note || '';
+  document.getElementById('note').oninput = e => { state.note = e.target.value; save(); };
+  document.getElementById('copy').onclick = async () => {
+    const { doneMin, n, p } = pct();
+    const data = {
+      week: WEEK.id, doneIds: Object.keys(state.done), doneN: n, allN: totalN,
+      doneMin, totalMin, pct: Math.round(p * 100), notes: state.note, exportedAt: new Date().toISOString()
+    };
+    const text = JSON.stringify(data);
+    try { await navigator.clipboard.writeText(text); toast('已复制，粘给 lead'); }
+    catch {
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;background:#0b0d12ee;z-index:99;padding:18px;display:flex;flex-direction:column;gap:10px';
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'flex:1;width:100%;background:#171a21;color:#e8ebf0;border:1px solid #2a2f3a;border-radius:12px;padding:12px;font:12px/1.5 monospace';
+      const btn = document.createElement('button');
+      btn.textContent = '全选并关闭';
+      btn.style.cssText = 'padding:14px;border-radius:12px;border:0;background:#4ea1ff;color:#04121f;font-weight:700;font-size:15px';
+      btn.onclick = () => { ta.focus(); ta.select(); document.execCommand && document.execCommand('copy'); box.remove(); toast('已选中，长按复制'); };
+      const tip = document.createElement('div');
+      tip.textContent = '复制下面这段，微信发给 lead';
+      tip.style.cssText = 'color:#8b93a3;font-size:13px';
+      box.append(tip, ta, btn); document.body.appendChild(box);
+      ta.focus(); ta.select();
+    }
+  };
+  document.getElementById('onlyToday').onclick = e => {
+    onlyToday = !onlyToday;
+    e.target.textContent = onlyToday ? '显示全周' : '只看今天';
+    renderDays();
+  };
+  document.getElementById('reset').onclick = () => {
+    if (!confirm('清空本周所有勾选和补记？')) return;
+    state.done = {}; state.note = ''; save();
+    document.getElementById('note').value = '';
+    renderRing(); renderDays(); toast('已重置');
+  };
+  renderRing(); renderDays();
+}
+init();
+</script>
+</body>
+</html>

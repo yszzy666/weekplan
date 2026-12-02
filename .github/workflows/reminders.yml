@@ -1,0 +1,30 @@
+name: reminders
+
+# 只推"今天做什么 / 今天收尾"，不抓任何情报。
+# 情报只在每周日复盘后由 lead 集中查一次。
+on:
+  schedule:
+    - cron: '30 23 * * *'   # UTC 23:30 = 北京 07:30
+    - cron: '30 13 * * *'   # UTC 13:30 = 北京 21:30
+  workflow_dispatch:
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 早报
+        if: github.event.schedule != '30 13 * * *'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: node push.mjs --slot morning
+
+      - name: 晚报
+        if: github.event.schedule == '30 13 * * *'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: node push.mjs --slot evening
